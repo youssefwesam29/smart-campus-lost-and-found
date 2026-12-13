@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Campus Lost & Found - Feed</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        }
+        body {
+            background: #e2e8f0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+        }
+        .navbar-custom {
+            background: var(--primary-gradient);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+        .filter-bar {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+        .section-header {
+            background: rgba(255, 255, 255, 0.75);
+            border-radius: 14px;
+            padding: 12px 20px;
+            border-left: 5px solid #3b82f6;
+        }
+        .section-header-lost { border-left-color: #ef4444; }
+        .section-header-found { border-left-color: #10b981; }
+        .section-header-resolved { border-left-color: #64748b; }
+        .item-card {
+            border: none;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            overflow: hidden;
+        }
+        .item-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.1);
+        }
+        .card-top-LOST { border-top: 5px solid #ef4444; }
+        .card-top-FOUND { border-top: 5px solid #10b981; }
+        .card-resolved {
+            opacity: 0.85;
+            background: rgba(248, 250, 252, 0.9);
+            border-top: 5px solid #64748b;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark navbar-custom py-3">
+    <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/items">
+            <i class="bi bi-search-heart fs-3 text-info"></i>
+            <span class="fs-4">Smart Campus Lost & Found</span>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <a href="/items/new" class="btn btn-primary rounded-pill px-3 py-2 fw-semibold">
+                <i class="bi bi-plus-circle me-1"></i> Report Item
+            </a>
+            <a href="/profile" class="btn btn-outline-light rounded-pill px-3 py-2 fw-semibold">
+                <i class="bi bi-person-circle me-1"></i> My Profile
+            </a>
+            <a th:if="${currentUser != null and currentUser.role == 'ADMIN'}" href="/admin/dashboard" class="btn btn-warning rounded-pill px-3 py-2 fw-semibold text-dark">
+                <i class="bi bi-shield-lock-fill me-1"></i> Admin
+            </a>
+            <a href="/logout" class="btn btn-danger rounded-pill px-3 py-2 fw-semibold" title="Logout">
+                <i class="bi bi-box-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+
+    <!-- Success / Info Alert Banner -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-4 shadow-sm border-0 d-flex align-items-center gap-2 mb-4" role="alert">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <div class="fw-semibold" th:text="${successMessage}"></div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${infoMessage}" class="alert alert-info alert-dismissible fade show rounded-4 shadow-sm border-0 d-flex align-items-center gap-2 mb-4" role="alert">
+        <i class="bi bi-info-circle-fill fs-5"></i>
+        <div class="fw-semibold" th:text="${infoMessage}"></div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Category Filter Bar -->
+    <div class="filter-bar p-3 mb-4 d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-bold text-secondary me-2 small text-uppercase"><i class="bi bi-funnel-fill me-1"></i> Categories:</span>
+        <a href="/items?category=ALL" class="btn rounded-pill px-3 py-1 fw-semibold"
+           th:classappend="${selectedCategory == 'ALL'} ? 'btn-primary' : 'btn-outline-secondary'">
+            <i class="bi bi-grid-fill me-1"></i> All Items
+        </a>
+        <a href="/items?category=Electronics" class="btn rounded-pill px-3 py-1 fw-semibold"
+           th:classappend="${selectedCategory == 'Electronics'} ? 'btn-primary' : 'btn-outline-secondary'">
+            <i class="bi bi-laptop me-1"></i> Electronics
+        </a>
+        <a href="/items?category=Keys" class="btn rounded-pill px-3 py-1 fw-semibold"
+           th:classappend="${selectedCategory == 'Keys'} ? 'btn-primary' : 'btn-outline-secondary'">
+            <i class="bi bi-key me-1"></i> Keys
+        </a>
+        <a href="/items?category=Books" class="btn rounded-pill px-3 py-1 fw-semibold"
+           th:classappend="${selectedCategory == 'Books'} ? 'btn-primary' : 'btn-outline-secondary'">
+            <i class="bi bi-book me-1"></i> Books
+        </a>
+        <a href="/items?category=Clothing" class="btn rounded-pill px-3 py-1 fw-semibold"
+           th:classappend="${selectedCategory == 'Clothing'} ? 'btn-primary' : 'btn-outline-secondary'">
+            <i class="bi bi-bag me-1"></i> Clothing
+        </a>
+        <a href="/items?category=Other" class="btn rounded-pill px-3 py-1 fw-semibold"
+           th:classappend="${selectedCategory == 'Other'} ? 'btn-primary' : 'btn-outline-secondary'">
+            <i class="bi bi-box-seam me-1"></i> Other
+        </a>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SECTION 1: ACTIVE / PENDING LOST ITEMS                    -->
+    <!-- ========================================================= -->
+    <div class="section-header section-header-lost d-flex justify-content-between align-items-center mb-3 shadow-sm">
+        <div>
+            <h5 class="fw-bold text-dark mb-0">
+                <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Active Lost Items (Looking for Owner)
+            </h5>
+            <small class="text-muted">Items reported missing on campus—submit a found notice if you locate one.</small>
+        </div>
+        <span class="badge bg-danger rounded-pill px-3 py-2"
+              th:text="${#lists.size(items.?[status != 'RESOLVED' and type == 'LOST'])} + ' Open'"></span>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4" th:each="item : ${items}" th:if="${item.status != 'RESOLVED' and item.type == 'LOST'}">
+            <div class="card item-card card-top-LOST h-100 p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge bg-danger rounded-pill px-3 py-1 fw-bold">
+                            <i class="bi bi-exclamation-circle me-1"></i> LOST
+                        </span>
+                        <span class="badge bg-light text-secondary border rounded-pill px-3 py-1" th:text="${item.category}"></span>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1" th:text="${item.title}"></h5>
+                    <p class="text-muted small mb-3" th:text="${item.description}"></p>
+                </div>
+
+                <div>
+                    <div class="small text-secondary mb-1">
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                        <strong>Last Seen:</strong> <span th:text="${item.location}"></span>
+                    </div>
+                    <div class="small text-secondary mb-3">
+                        <i class="bi bi-hourglass-split text-warning me-1"></i>
+                        <strong>Status:</strong> <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill" th:text="${item.status}"></span>
+                    </div>
+
+                    <button th:if="${claimedItemIds.contains(item.id)}" type="button"
+                            class="btn btn-secondary w-100 rounded-pill fw-semibold py-2 opacity-75" disabled>
+                        <i class="bi bi-hourglass-split me-1"></i> Notice Sent (Awaiting Admin)
+                    </button>
+
+                    <button th:if="${!claimedItemIds.contains(item.id) and item.reportedBy != null and item.reportedBy.id == currentUser.id}" 
+                            type="button" class="btn btn-outline-secondary w-100 rounded-pill fw-semibold py-2" disabled>
+                        <i class="bi bi-person-check me-1"></i> Your Listed Item
+                    </button>
+
+                    <button th:if="${!claimedItemIds.contains(item.id) and (item.reportedBy == null or item.reportedBy.id != currentUser.id)}"
+                            type="button" class="btn btn-success w-100 rounded-pill fw-semibold py-2 text-white"
+                            data-bs-toggle="modal" th:data-bs-target="'#claimModal-' + ${item.id}">
+                        <i class="bi bi-check2-circle me-1"></i> I Found This Item
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="col-12" th:if="${#lists.isEmpty(items.?[status != 'RESOLVED' and type == 'LOST'])}">
+            <div class="bg-white rounded-4 p-4 text-center text-muted shadow-sm">
+                <i class="bi bi-emoji-smile fs-4 d-block mb-1 text-success"></i>
+                No pending lost items in this category!
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SECTION 2: ACTIVE / PENDING FOUND ITEMS                   -->
+    <!-- ========================================================= -->
+    <div class="section-header section-header-found d-flex justify-content-between align-items-center mb-3 shadow-sm">
+        <div>
+            <h5 class="fw-bold text-dark mb-0">
+                <i class="bi bi-box2-heart-fill text-success me-2"></i>Active Found Items (Awaiting Claim)
+            </h5>
+            <small class="text-muted">Items turned in or found on campus—submit an owner claim with proof.</small>
+        </div>
+        <span class="badge bg-success rounded-pill px-3 py-2"
+              th:text="${#lists.size(items.?[status != 'RESOLVED' and type == 'FOUND'])} + ' Open'"></span>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4" th:each="item : ${items}" th:if="${item.status != 'RESOLVED' and item.type == 'FOUND'}">
+            <div class="card item-card card-top-FOUND h-100 p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge bg-success rounded-pill px-3 py-1 fw-bold">
+                            <i class="bi bi-check-circle me-1"></i> FOUND
+                        </span>
+                        <span class="badge bg-light text-secondary border rounded-pill px-3 py-1" th:text="${item.category}"></span>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1" th:text="${item.title}"></h5>
+                    <p class="text-muted small mb-3" th:text="${item.description}"></p>
+                </div>
+
+                <div>
+                    <div class="small text-secondary mb-1">
+                        <i class="bi bi-geo-alt-fill text-success me-1"></i>
+                        <strong>Found At:</strong> <span th:text="${item.location}"></span>
+                    </div>
+                    <div class="small text-secondary mb-3">
+                        <i class="bi bi-hourglass-split text-warning me-1"></i>
+                        <strong>Status:</strong> <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill" th:text="${item.status}"></span>
+                    </div>
+
+                    <button th:if="${claimedItemIds.contains(item.id)}" type="button"
+                            class="btn btn-secondary w-100 rounded-pill fw-semibold py-2 opacity-75" disabled>
+                        <i class="bi bi-hourglass-split me-1"></i> Claim Sent (Awaiting Admin)
+                    </button>
+
+                    <button th:if="${!claimedItemIds.contains(item.id) and item.reportedBy != null and item.reportedBy.id == currentUser.id}" 
+                            type="button" class="btn btn-outline-secondary w-100 rounded-pill fw-semibold py-2" disabled>
+                        <i class="bi bi-person-check me-1"></i> Your Listed Item
+                    </button>
+
+                    <button th:if="${!claimedItemIds.contains(item.id) and (item.reportedBy == null or item.reportedBy.id != currentUser.id)}"
+                            type="button" class="btn btn-primary w-100 rounded-pill fw-semibold py-2 text-white"
+                            data-bs-toggle="modal" th:data-bs-target="'#claimModal-' + ${item.id}">
+                        <i class="bi bi-hand-index-thumb me-1"></i> Submit Owner Claim
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="col-12" th:if="${#lists.isEmpty(items.?[status != 'RESOLVED' and type == 'FOUND'])}">
+            <div class="bg-white rounded-4 p-4 text-center text-muted shadow-sm">
+                <i class="bi bi-inbox fs-4 d-block mb-1"></i>
+                No unclaimed found items in this category right now.
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SECTION 3: RESOLVED & RETURNED CASES                      -->
+    <!-- ========================================================= -->
+    <div class="section-header section-header-resolved d-flex justify-content-between align-items-center mb-3 shadow-sm">
+        <div>
+            <h5 class="fw-bold text-secondary mb-0">
+                <i class="bi bi-patch-check-fill text-success me-2"></i>Resolved & Returned Cases
+            </h5>
+            <small class="text-muted">Completed cases verified and approved by campus administration.</small>
+        </div>
+        <span class="badge bg-secondary rounded-pill px-3 py-2"
+              th:text="${#lists.size(items.?[status == 'RESOLVED'])} + ' Closed'"></span>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4" th:each="item : ${items}" th:if="${item.status == 'RESOLVED'}">
+            <div class="card item-card card-resolved h-100 p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge bg-secondary rounded-pill px-3 py-1 fw-bold">
+                            <i class="bi bi-archive-fill me-1"></i> <span th:text="${item.type}"></span>
+                        </span>
+                        <span class="badge bg-light text-secondary border rounded-pill px-3 py-1" th:text="${item.category}"></span>
+                    </div>
+                    <h5 class="fw-bold text-secondary mb-1" th:text="${item.title}"></h5>
+                    <p class="text-muted small mb-3" th:text="${item.description}"></p>
+                </div>
+
+                <div>
+                    <div class="small text-secondary mb-1">
+                        <i class="bi bi-geo-alt-fill text-secondary me-1"></i>
+                        <strong>Location:</strong> <span th:text="${item.location}"></span>
+                    </div>
+                    <div class="small text-secondary mb-3">
+                        <i class="bi bi-check-circle-fill text-success me-1"></i>
+                        <strong>Status:</strong>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">RESOLVED</span>
+                    </div>
+                    <div class="btn btn-light border w-100 rounded-pill fw-semibold py-2 text-success disabled">
+                        <i class="bi bi-shield-check me-1"></i> Case Closed & Verified
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12" th:if="${#lists.isEmpty(items.?[status == 'RESOLVED'])}">
+            <div class="bg-white rounded-4 p-4 text-center text-muted shadow-sm">
+                No resolved cases in this category yet.
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODALS FOR ALL ACTIVE ITEMS                               -->
+    <!-- ========================================================= -->
+    <div th:each="item : ${items}" th:if="${item.status != 'RESOLVED'}">
+        <div class="modal fade" th:id="'claimModal-' + ${item.id}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 rounded-4 shadow">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold"
+                            th:text="${item.type == 'LOST'} ? 'Report Found Item: ' + ${item.title} : 'Claim Item: ' + ${item.title}"></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form action="/claims" method="post">
+                        <div class="modal-body">
+                            <input type="hidden" name="itemId" th:value="${item.id}">
+                            <label class="form-label fw-semibold text-secondary small"
+                                   th:text="${item.type == 'LOST'} ? 'Where did you find it / how can the owner retrieve it?' : 'Provide proof of ownership (serial number, unique marks, contents):'"></label>
+                            <textarea name="proofDescription" class="form-control rounded-3" rows="3" required
+                                      th:placeholder="${item.type == 'LOST'} ? 'e.g., Found on desk in Room 103, handed to security...' : 'e.g., Has a scratch on the back and a blue sticker...'"></textarea>
+                        </div>
+                        <div class="modal-footer border-0 pt-0">
+                            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn rounded-pill px-4 fw-semibold text-white"
+                                    th:classappend="${item.type == 'LOST'} ? 'btn-success' : 'btn-primary'"
+                                    th:text="${item.type == 'LOST'} ? 'Send Found Notice' : 'Submit Claim'"></button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

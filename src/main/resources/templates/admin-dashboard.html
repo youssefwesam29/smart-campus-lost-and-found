@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard - Campus Lost & Found</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        }
+        body {
+            background: #f1f5f9;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+        }
+        .navbar-custom {
+            background: var(--primary-gradient);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+        .card-custom {
+            border: none;
+            border-radius: 16px;
+            background: #ffffff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+        }
+        .stat-card {
+            border-radius: 16px;
+            border: none;
+            transition: all 0.2s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+        }
+        .table-custom th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .badge-status-APPROVED {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+        .badge-status-PENDING {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+        .badge-status-REJECTED {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation Bar -->
+<nav class="navbar navbar-expand-lg navbar-dark navbar-custom py-3">
+    <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/admin/dashboard">
+            <i class="bi bi-speedometer2 fs-3 text-warning"></i>
+            <span class="fs-4">Admin System Control</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <a href="/items" class="btn btn-outline-light rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2">
+                <i class="bi bi-grid-fill"></i> Main Feed
+            </a>
+            <a href="/logout" class="btn btn-danger rounded-pill px-3 py-2 fw-semibold">
+                <i class="bi bi-box-arrow-right"></i> Logout
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+
+    <!-- Header Summary Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card stat-card bg-primary text-white p-3 shadow-sm">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-white-50 small fw-semibold text-uppercase">Role Access</span>
+                        <h4 class="fw-bold mb-0 mt-1">Administrator</h4>
+                    </div>
+                    <i class="bi bi-shield-lock-fill fs-1 text-white-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card bg-white p-3 border shadow-sm">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small fw-semibold text-uppercase">Claim Oversight</span>
+                        <h4 class="fw-bold text-dark mb-0 mt-1">Active Review</h4>
+                    </div>
+                    <i class="bi bi-clipboard-check-fill fs-1 text-primary"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card bg-white p-3 border shadow-sm">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small fw-semibold text-uppercase">System Audit</span>
+                        <h4 class="fw-bold text-dark mb-0 mt-1">Real-Time Logs</h4>
+                    </div>
+                    <i class="bi bi-journal-text fs-1 text-success"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manage Claims Section -->
+    <div class="card card-custom p-4 mb-4">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-shield-check text-primary fs-4"></i>
+            <h5 class="fw-bold text-dark mb-0">Manage Claim Requests</h5>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle table-custom mb-0">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Claimant</th>
+                        <th>Proof Provided</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="claim : ${claims}">
+                        <td class="fw-bold text-dark" th:text="${claim.item != null ? claim.item.title : 'N/A'}"></td>
+                        <td th:text="${claim.claimant != null ? claim.claimant.name : 'N/A'}"></td>
+                        <td class="text-muted small" th:text="${claim.proofDescription}"></td>
+                        <td>
+                            <span class="badge rounded-pill fw-bold" th:classappend="'badge-status-' + ${claim.status}" th:text="${claim.status}"></span>
+                        </td>
+                        <td class="text-end">
+                            <div th:if="${claim.status == 'PENDING'}" class="d-flex justify-content-end gap-2">
+                                <a th:href="@{/admin/claims/approve/{id}(id=${claim.id})}" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">Approve</a>
+                                <a th:href="@{/admin/claims/reject/{id}(id=${claim.id})}" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">Reject</a>
+                            </div>
+                            <span th:if="${claim.status != 'PENDING'}" class="text-muted small fst-italic">Action Completed</span>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(claims)}">
+                        <td colspan="5" class="text-center text-muted py-4">No claim requests submitted yet.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- System Activity Log Section -->
+    <div class="card card-custom p-4">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-clock-history text-secondary fs-4"></i>
+            <h5 class="fw-bold text-dark mb-0">System Operations & Activity History</h5>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle table-custom mb-0">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Description</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="log : ${logs}">
+                        <td class="fw-semibold text-dark" th:text="${log.user != null ? log.user.name : 'System'}"></td>
+                        <td>
+                            <span class="badge bg-secondary rounded-pill px-2 py-1 small" th:text="${log.action}"></span>
+                        </td>
+                        <td class="text-muted small" th:text="${log.description}"></td>
+                        <td class="text-muted small" th:text="${#temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(logs)}">
+                        <td colspan="4" class="text-center text-muted py-4">No system activity logged yet.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

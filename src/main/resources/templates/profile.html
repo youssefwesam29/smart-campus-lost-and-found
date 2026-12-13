@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Profile - Campus Lost & Found</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        }
+        body {
+            background: #f1f5f9;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+        }
+        .navbar-custom {
+            background: var(--primary-gradient);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+        .card-custom {
+            border: none;
+            border-radius: 16px;
+            background: #ffffff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+        }
+        .badge-status-APPROVED {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+        .badge-status-PENDING {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark navbar-custom py-3">
+    <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/items">
+            <i class="bi bi-search-heart fs-3 text-primary"></i>
+            <span class="fs-4">Campus Lost & Found</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <a href="/items" class="btn btn-outline-light rounded-pill px-3 py-2 fw-semibold">
+                <i class="bi bi-grid-fill me-1"></i> Main Feed
+            </a>
+            <a href="/logout" class="btn btn-danger rounded-pill px-3 py-2 fw-semibold">
+                <i class="bi bi-box-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+
+    <!-- User Header Card -->
+    <div class="card card-custom p-4 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; font-size: 1.5rem;">
+                <i class="bi bi-person-fill"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold mb-0 text-dark" th:text="${user.name}"></h4>
+                <span class="text-muted small" th:text="${user.email}"></span>
+                <span class="badge bg-primary rounded-pill ms-2" th:text="${user.role}"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Submitted Claims / Found Notices -->
+    <div class="card card-custom p-4 mb-4">
+        <h5 class="fw-bold text-dark mb-3"><i class="bi bi-send-check text-primary me-2"></i>My Submitted Claims & Notices</h5>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Item</th>
+                        <th>Details / Proof Sent</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="claim : ${claims}">
+                        <td class="fw-bold text-dark" th:text="${claim.item != null ? claim.item.title : 'N/A'}"></td>
+                        <td class="text-muted small" th:text="${claim.proofDescription}"></td>
+                        <td>
+                            <span class="badge rounded-pill fw-bold" th:classappend="'badge-status-' + ${claim.status}" th:text="${claim.status}"></span>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(claims)}">
+                        <td colspan="3" class="text-center text-muted py-3">No claims or found notices submitted yet.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Personal Activity History -->
+    <div class="card card-custom p-4">
+        <h5 class="fw-bold text-dark mb-3"><i class="bi bi-clock-history text-secondary me-2"></i>My Activity History</h5>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Action</th>
+                        <th>Description</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="log : ${logs}">
+                        <td><span class="badge bg-secondary rounded-pill" th:text="${log.action}"></span></td>
+                        <td class="text-muted small" th:text="${log.description}"></td>
+                        <td class="text-muted small" th:text="${#temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
